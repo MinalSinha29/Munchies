@@ -37,12 +37,21 @@ test("forwards the message to the AI service and returns the reply", async () =>
   let sent;
   const restore = mockAiService(async (url, opts) => {
     sent = { url, body: JSON.parse(opts.body) };
-    return new Response(JSON.stringify({ reply: "Hello!", model: "llama3.2:3b", latency_ms: 1234 }), { status: 200 });
+    return new Response(
+      JSON.stringify({ reply: "Hello!", model: "llama3.2:3b", latency_ms: 1234, grounded: true, sources: [{ id: "dish:x", title: "X", score: 0.5 }] }),
+      { status: 200 }
+    );
   });
   try {
     const res = await post("/chat", { message: "  hi  " });
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { reply: "Hello!", model: "llama3.2:3b", latencyMs: 1234 });
+    assert.deepEqual(await res.json(), {
+      reply: "Hello!",
+      model: "llama3.2:3b",
+      latencyMs: 1234,
+      grounded: true,
+      sources: [{ id: "dish:x", title: "X", score: 0.5 }],
+    });
     assert.equal(sent.url, "http://127.0.0.1:8000/chat");
     assert.equal(sent.body.message, "hi"); // trimmed
   } finally { restore(); }
@@ -78,5 +87,15 @@ test("returns 503 with a friendly message when the AI service is down", async ()
     const res = await post("/chat", { message: "hi" });
     assert.equal(res.status, 503);
     assert.match((await res.json()).message, /not available/);
+  } finally { restore(); }
+});
+
+test("fills in grounded=false and empty sources when the AI service sends none", async () => {
+  const restore = mockAiService(async () =>
+    new Response(JSON.stringify({ reply: "ok", model: "m", latency_ms: 1 }), { status: 200 }));
+  try {
+    const body = await (await post("/chat", { message: "hi" })).json();
+    assert.equal(body.grounded, false);
+    assert.deepEqual(body.sources, []);
   } finally { restore(); }
 });

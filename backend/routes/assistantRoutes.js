@@ -39,7 +39,13 @@ router.post("/chat", async (req, res) => {
         .json({ message: data.detail && typeof data.detail === "string" ? data.detail : "The assistant had a problem" });
     }
 
-    res.json({ reply: data.reply, model: data.model, latencyMs: data.latency_ms });
+    res.json({
+      reply: data.reply,
+      model: data.model,
+      latencyMs: data.latency_ms,
+      grounded: data.grounded ?? false, // true when the answer used menu/policy text
+      sources: data.sources ?? [], // which chunks were used: [{ id, title, score }]
+    });
   } catch (err) {
     console.error("💥 AI service error:", err.message);
     res.status(503).json({

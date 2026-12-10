@@ -3,6 +3,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import App from "./App";
+import ChatWidget from "./components/ChatWidget";
 import { CartProvider } from "./context/CartContext";
 import axios from "axios";
 
@@ -17,5 +18,6 @@ const root = createRoot(document.getElementById("root"));
 root.render(
   <CartProvider>
     <App />
+    <ChatWidget />
   </CartProvider>
 );
